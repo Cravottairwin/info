@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Login</title>
+  <style>
+    :root{
+      --bg:#f4f7fb; --card:#fff; --accent:#2563eb; --danger:#ef4444;
+      --muted:#64748b; font-family:Inter, Roboto, system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial;
+    }
+    body{
+      margin:0; min-height:100vh; display:grid; place-items:center; background:linear-gradient(180deg,#eef2ff 0%,var(--bg) 100%);
+      color:#0f172a;
+    }
+    .card{
+      width:100%; max-width:420px; padding:28px; border-radius:12px; background:var(--card);
+      box-shadow: 0 8px 30px rgba(2,6,23,0.08);
+    }
+    h1{ margin:0 0 8px; font-size:20px }
+    p.lead{ margin:0 0 18px; color:var(--muted); font-size:14px }
+    label{ display:block; font-size:13px; margin-bottom:6px; color:#0b1220 }
+    .field{ margin-bottom:14px; position:relative }
+    input[type="text"], input[type="password"], input[type="email"]{
+      width:100%; padding:10px 12px; font-size:15px; border-radius:8px; box-sizing:border-box;
+      border:1px solid #e6eef8; background: #fbfdff;
+      outline: none; transition: box-shadow .12s, border-color .12s;
+    }
+    input:focus{ box-shadow: 0 0 0 4px rgba(37,99,235,0.08); border-color:var(--accent) }
+    .row{ display:flex; gap:10px; align-items:center }
+    .checkbox{ display:flex; align-items:center; gap:8px; font-size:14px; color:var(--muted) }
+    button{
+      width:100%; padding:10px 12px; border-radius:9px; border:0; background:var(--accent); color:#fff;
+      font-weight:600; cursor:pointer; font-size:15px;
+    }
+    .muted{ font-size:13px; color:var(--muted) }
+    .help{ font-size:13px; color:var(--danger); margin-top:6px; display:none }
+    .strength{
+      height:8px; border-radius:6px; background:#eef2f6; overflow:hidden; margin-top:8px;
+    }
+    .strength > i{ display:block; height:100%; width:0%; background:linear-gradient(90deg,#ef4444,#f59e0b,#10b981); transition: width .2s }
+    .meta{ display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; color:var(--muted); font-size:13px }
+    .small{ font-size:12px; color:var(--muted) }
+    .inline-btn{ background:transparent; border:0; color:var(--accent); cursor:pointer; font-weight:600; padding:0; font-size:13px }
+    .visually-hidden{ position:absolute !important; height:1px; width:1px; overflow:hidden; clip:rect(1px,1px,1px,1px); white-space:nowrap }
+  </style>
+</head>
+<body>
+  <main class="card" role="main" aria-labelledby="title">
+    <h1 id="title">Crea il tuo account</h1>
+    <p class="lead">Inserisci i tuoi dati </p>
+
+    <form id="loginForm" action="aggiungi.php" method="post">
+
+        <div class="field">
+        <label for="Nome">Nome </label>
+        <input id="Nome" name="Nome" type="text"  required/>
+      </div>
+
+      <div class="field">
+        <label for="Cognome">Cognome </label>
+        <input id="Cognome" name="Cognome" type="text"  required/>
+      </div>
+
+      <div class="field">
+        <label for="Email">Email </label>
+        <input id="Email" name="Email" type="text"  required/>
+      </div>
+
+      <div class="field">
+        <label for="login">Login </label>
+        <input id="login" name="login" type="text"  required/>
+      </div>
+
+      <div class="field">
+        <label for="psw">Password</label>
+        <div style="position:relative;">
+          <input id="psw" name="psw" type="psw" required aria-required="true" minlength="8" />
+          
+      </div>
+
+      <div id="formMsg" class="help" role="status" style="display:none"></div>
+
+      <button type="submit" id="submitBtn">Accedi</button>
+
+      <a href="registrati.html" class="inline-btn">Registrati</a>
+    </form>
+  </main>
+
+  <script>
+    // Helpers
+    const $ = sel => document.querySelector(sel);
+    const form = $('#loginForm');
+    const loginInput = $('#login');
+    const pwdInput = $('#password');
+    const togglePwd = $('#togglePwd');
+    const pwdBar = $('#pwdBar');
+    const loginError = $('#loginError');
+    const pwdError = $('#pwdError');
+    const formMsg = $('#formMsg');
+    const submitBtn = $('#submitBtn');
+
+    // Toggle show/hide password
+    togglePwd.addEventListener('click', () => {
+      const shown = pwdInput.type === 'text';
+      pwdInput.type = shown ? 'password' : 'text';
+      togglePwd.textContent = shown ? 'Mostra' : 'Nascondi';
+      togglePwd.setAttribute('aria-pressed', String(!shown));
+    });
+
+    // Password strength meter (very simple scoring)
+    function pwdStrengthScore(pwd) {
+      let score = 0;
+      if (!pwd) return 0;
+      if (pwd.length >= 8) score += 1;
+      if (/[A-Z]/.test(pwd)) score += 1;
+      if (/[0-9]/.test(pwd)) score += 1;
+      if (/[^A-Za-z0-9]/.test(pwd)) score += 1;
+      if (pwd.length >= 12) score += 1;
+      return score; // 0..5
+    }
+    function updateStrengthBar() {
+      const s = pwdStrengthScore(pwdInput.value);
+      const percent = (s / 5) * 100;
+      pwdBar.style.width = percent + '%';
+      // color gradient via background-size not necessary; keep as is
+    }
+    pwdInput.addEventListener('input', () => {
+      updateStrengthBar();
+      pwdError.style.display = 'none';
+      formMsg.style.display = 'none';
+    });
+    loginInput.addEventListener('input', ()=> {
+      loginError.style.display = 'none';
+      formMsg.style.display = 'none';
+    });
+
+    // Convert ArrayBuffer to hex
+    function bufToHex(buffer) {
+      const bytes = new Uint8Array(buffer);
+      return Array.prototype.map.call(bytes, b => ('00' + b.toString(16)).slice(-2)).join('');
+    }
+
+    // Hash password with SHA-256 (client-side hashing example)
+    async function hashPassword(pwd) {
+      if (!window.crypto || !crypto.subtle) {
+        // fallback: return plain (NOT ideal) — servers should require TLS and handle hashing
+        return pwd;
+      }
+      const enc = new TextEncoder();
+      const data = enc.encode(pwd);
+      const hash = await crypto.subtle.digest('SHA-256', data);
+      return bufToHex(hash);
+    }
+
+    // Simple client-side validation
+    function validate() {
+      let ok = true;
+      if (!loginInput.value || loginInput.value.trim().length < 3) {
+        loginError.textContent = 'Inserisci un login valido (almeno 3 caratteri).';
+        loginError.style.display = 'block';
+        ok = false;
+      }
+      if (!pwdInput.value || pwdInput.value.length < 8) {
+        pwdError.textContent = 'La password deve contenere almeno 8 caratteri.';
+        pwdError.style.display = 'block';
+        ok = false;
+      }
+      return ok;
+    }
+
+    // Submit handler
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      formMsg.style.display = 'none';
+      if (!validate()) return;
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Invio...';
+
+      try {
+        const loginVal = loginInput.value.trim();
+        // Hash password before sending (optional). Server must still use proper hashing/salting.
+        const pwdHash = await hashPassword(pwdInput.value);
+
+        // Build payload. Choose whether to send hashed password or plain password.
+        const payload = {
+          login: loginVal,
+          password_hash: pwdHash,
+          remember: !!$('#remember').checked,
+        };
+
+        // Example fetch to server endpoint /api/login
+        const resp = await fetch('/api/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            // CSRF header if required: 'X-CSRF-Token': token
+          },
+          body: JSON.stringify(payload),
+          credentials: 'include' // include cookies if needed
+        });
+
+        if (!resp.ok) {
+          // Try to parse JSON error message
+          let txt = await resp.text();
+          try { txt = JSON.parse(txt).message || resp.statusText; } catch {}
+          throw new Error(txt || ('Errore: ' + resp.status));
+        }
+
+        const data = await resp.json();
+        // Server should return success + redirect or token
+        // Example: redirect to dashboard
+        window.location.href = data.redirect || '/dashboard';
+
+      } catch (err) {
+        formMsg.textContent = 'Login fallito: ' + (err.message || err);
+        formMsg.style.display = 'block';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Accedi';
+      }
+    });
+
+    // Accessibility: handle Enter on inputs to submit naturally
+    // (already handled by form submit)
+    // Initialize
+    updateStrengthBar();
+  </script>
+</body>
+</html>
